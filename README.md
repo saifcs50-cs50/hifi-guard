@@ -1,5 +1,7 @@
 # HiFi Guard
 
+**[Download for Mac](https://github.com/saifcs50-cs50/hifi-guard/releases/latest/download/HiFi-Guard.zip)** (macOS 15+). Unzip, drag to Applications, open it, then allow it under System Settings > Privacy & Security > Open Anyway.
+
 I wrote this menu-bar app because my Bluetooth earbuds kept dropping into call mode on my Mac. As soon as a call
 app opened the earbuds' microphone, music went from stereo to muffled mono, and for the whole call macOS turned
 every other app down. HiFi Guard stops both, and it gives each app its own volume slider.
