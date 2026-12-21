@@ -1,5 +1,7 @@
 # HiFi Guard
 
+[![test](https://github.com/saifcs50-cs50/hifi-guard/actions/workflows/test.yml/badge.svg)](https://github.com/saifcs50-cs50/hifi-guard/actions/workflows/test.yml)
+
 **[Download for Mac](https://github.com/saifcs50-cs50/hifi-guard/releases/latest/download/HiFi-Guard.zip)** (macOS 15+). Unzip, drag to Applications, open it, then allow it under System Settings > Privacy & Security > Open Anyway.
 
 I wrote this menu-bar app because my Bluetooth earbuds kept dropping into call mode on my Mac. As soon as a call
