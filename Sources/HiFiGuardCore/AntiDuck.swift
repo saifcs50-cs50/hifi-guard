@@ -27,13 +27,14 @@ public struct DuckReading: Equatable, Sendable {
 /// There is no public API for this number; the log line is the only place macOS reports
 /// it. If Apple changes the wording, parsing fails and the app simply stops compensating.
 public enum DuckLogParser {
-    private static let pattern = try? NSRegularExpression(
+    // try!: a constant pattern, exercised by AntiDuckTests.
+    private static let pattern = try! NSRegularExpression(
         pattern: #"_GetCombinedVolumeScalar: (\S+) client (\d+) \(pid (\d+)\) (is|is not) present, and is ducked with a combined volume scalar of ([0-9]*\.?[0-9]+)"#
     )
 
     public static func parse(_ line: String) -> DuckReading? {
         let range = NSRange(line.startIndex..., in: line)
-        guard let match = pattern?.firstMatch(in: line, range: range), match.numberOfRanges == 6 else { return nil }
+        guard let match = pattern.firstMatch(in: line, range: range), match.numberOfRanges == 6 else { return nil }
         let field = { (index: Int) in Range(match.range(at: index), in: line).map { String(line[$0]) } }
         guard let uid = field(1),
               let client = field(2).flatMap({ Int($0) }),

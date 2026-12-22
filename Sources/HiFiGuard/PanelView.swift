@@ -56,6 +56,7 @@ private struct StatusLines: View {
                 systemImage: "headphones",
                 devices: model.outputs,
                 selectedID: model.currentOutputID,
+                name: "Output device",
                 title: \.name,
                 onSelect: model.selectOutput
             )
@@ -65,7 +66,8 @@ private struct StatusLines: View {
                 } icon: {
                     Image(systemName: "circle.fill")
                         .font(.system(size: 7))
-                        .foregroundStyle(quality.hasPrefix("High") ? .green : .orange)
+                        .foregroundStyle(report.isHighQuality ? .green : .orange)
+                        .accessibilityHidden(true)
                 }
                 .padding(.leading, 22)
             }
@@ -73,6 +75,7 @@ private struct StatusLines: View {
                 systemImage: "mic",
                 devices: model.inputs,
                 selectedID: model.currentInputID,
+                name: "Microphone",
                 title: { $0.isBluetoothMic ? "\($0.name) (call quality)" : $0.name },
                 onSelect: model.selectInput
             )
@@ -94,6 +97,8 @@ private struct DevicePicker: View {
     let systemImage: String
     let devices: [AudioDevice]
     let selectedID: AudioObjectID?
+    /// What VoiceOver calls the menu; the visible label is only the device name.
+    let name: String
     let title: (AudioDevice) -> String
     let onSelect: (AudioDevice) -> Void
 
@@ -109,12 +114,30 @@ private struct DevicePicker: View {
                 }
             }
         } label: {
-            Label(devices.first { $0.id == selectedID }.map(title) ?? "None", systemImage: systemImage)
+            Label(shortTitle, systemImage: systemImage)
                 .font(.caption)
+                .lineLimit(1)
         }
         .menuStyle(.borderlessButton)
-        .fixedSize()
-        .help("Switch device")
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .help("Switch device: \(selectedTitle)")
+        .accessibilityLabel(name)
+        .accessibilityValue(selectedTitle)
+    }
+
+    /// A menu label only truncates at the end, which would cut "(call quality)" off a
+    /// long mic name, so the middle is cut here instead.
+    private var shortTitle: String {
+        let full = selectedTitle
+        guard full.count > Self.longestTitle else { return full }
+        return "\(full.prefix(Self.longestTitle - Self.keptEnd - 1))…\(full.suffix(Self.keptEnd))"
+    }
+
+    private static let longestTitle = 36
+    private static let keptEnd = 14
+
+    private var selectedTitle: String {
+        devices.first { $0.id == selectedID }.map(title) ?? "None"
     }
 }
 
@@ -172,6 +195,24 @@ private struct MixerSection: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            if model.rows.count > Self.rowsBeforeScrolling {
+                ScrollView {
+                    appRows.padding(.trailing, 12)
+                }
+                // A fixed height: a menu-bar window sizes to its content, and a scroll
+                // view with only a maximum can collapse there.
+                .frame(height: Self.scrollingListHeight)
+            } else {
+                appRows
+            }
+        }
+    }
+
+    private static let rowsBeforeScrolling = 6
+    private static let scrollingListHeight: CGFloat = 320
+
+    private var appRows: some View {
+        VStack(alignment: .leading, spacing: 10) {
             ForEach(model.rows) { row in
                 AppVolumeRow(row: row, model: model)
             }
@@ -188,21 +229,33 @@ private struct AppVolumeRow: View {
             Button { model.toggleMute(for: row.id) } label: { icon }
                 .buttonStyle(.plain)
                 .disabled(row.isInCall)
-                .help(row.volume.isMuted ? "Unmute \(row.name)" : "Mute \(row.name)")
+                .opacity(row.isInCall ? 0.5 : 1)
+                .help(muteLabel)
+                .accessibilityLabel(muteLabel)
 
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
-                    Text(row.name).lineLimit(1)
+                    Text(row.name)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(row.name)
                     if row.isPlaying {
                         Image(systemName: "waveform")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
+                            .accessibilityLabel("Playing")
                     }
                     Spacer()
-                    Button(row.volume.isMuted ? "Muted" : "\(row.volume.percent)%") {
+                    Button {
                         model.resetVolume(for: row.id)
+                    } label: {
+                        Text(row.volume.isMuted ? "Muted" : "\(row.volume.percent)%")
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .fixedSize()
+                    .accessibilityLabel("Reset \(row.name) to 100%")
+                    .accessibilityValue(row.volume.isMuted ? "Muted" : "\(row.volume.percent)%")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(row.volume.percent > 100 ? .orange : .secondary)
                     .help("Reset to 100%")
@@ -216,9 +269,15 @@ private struct AppVolumeRow: View {
                     Slider(value: percent, in: 0...Double(VolumeCurve.maxPercent))
                         .controlSize(.small)
                         .disabled(row.volume.isMuted)
+                        .accessibilityLabel("\(row.name) volume")
+                        .accessibilityValue("\(row.volume.percent)%")
                 }
             }
         }
+    }
+
+    private var muteLabel: String {
+        row.volume.isMuted ? "Unmute \(row.name)" : "Mute \(row.name)"
     }
 
     private var icon: some View {
@@ -234,6 +293,7 @@ private struct AppVolumeRow: View {
                     .background(.regularMaterial, in: Circle())
             }
         }
+        .contentShape(Rectangle())
     }
 
     private var percent: Binding<Double> {

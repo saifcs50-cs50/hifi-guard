@@ -68,6 +68,12 @@ func runStatusReportTests() {
             Harness.expectNil(r.warning, "warning")
             Harness.expect(r.severity, .ok, "severity")
         }
+        Harness.test("only full-quality Bluetooth counts as high quality") {
+            Harness.expect(report().isHighQuality, true, "earbuds in high quality")
+            Harness.expect(report(output: f.budsCall).isHighQuality, false, "call mode")
+            Harness.expect(report(output: f.speakers).isHighQuality, false, "speakers")
+            Harness.expect(report(output: nil).isHighQuality, false, "no output")
+        }
         Harness.test("handles missing devices") {
             let r = report(output: nil, input: nil, devices: [])
             Harness.expect(r.outputLine, "Output: none", "output")

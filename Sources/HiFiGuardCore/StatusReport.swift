@@ -30,6 +30,8 @@ public enum Severity: Equatable, Sendable {
 public struct StatusReport: Equatable, Sendable {
     public let outputLine: String
     public let qualityLine: String?
+    /// True only when a Bluetooth output is running at full quality.
+    public let isHighQuality: Bool
     public let micLine: String
     public let warning: String?
     public let severity: Severity
@@ -40,6 +42,7 @@ public struct StatusReport: Equatable, Sendable {
         return StatusReport(
             outputLine: "Output: \(input.output?.name ?? "none")",
             qualityLine: qualityText(mode: mode, rate: input.output?.sampleRate ?? 0),
+            isHighQuality: mode == .highQuality,
             micLine: "Mic: \(input.input?.name ?? "none")",
             warning: warning,
             severity: !input.isGuardOn ? .off : (warning == nil ? .ok : .warning)

@@ -21,6 +21,7 @@ ditto "$STAGED" "$FOLDER/HiFi Guard.app"
 cp "$ROOT/Resources/READ ME FIRST.txt" "$FOLDER/"
 
 rm -f "$ZIP"
-# ditto keeps the code signature and extended attributes intact; plain zip does not.
-ditto -c -k --keepParent "$FOLDER" "$ZIP"
+# The signature lives inside the bundle, so extended attributes and resource forks are
+# left out; keeping them adds ._ files that show up after unzipping elsewhere.
+ditto -c -k --norsrc --noextattr --keepParent "$FOLDER" "$ZIP"
 echo "Packaged $ZIP ($(du -h "$ZIP" | cut -f1))"
